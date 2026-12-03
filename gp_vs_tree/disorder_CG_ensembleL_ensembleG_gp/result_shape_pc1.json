@@ -1,0 +1,15 @@
+{
+ "target": "shape_pc1",
+ "pair linear": -2.955774232438079,
+ "pair base GP": -0.14471039231574823,
+ "pair base tree": -1.3046426700277243,
+ "series linear": -2.955774232438079,
+ "series base GP": 0.29895474337501593,
+ "series base tree": -0.6836200603227525,
+ "labels": "ensemble",
+ "geometry": "ensemble",
+ "tier": "C+G",
+ "gp": true,
+ "n_scored": 672,
+ "sec": 832.1819806098938
+}

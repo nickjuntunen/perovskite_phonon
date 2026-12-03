@@ -474,14 +474,38 @@ Each production mixture is one SQS realization. A different cell of the same com
 
 3. **Br/I is the hard pair.** It does worst on both B-site targets: for the base series GP, rel_centroid_B goes from 0.55 to −0.67 against the mean, and log_k_A goes from 0.51 to −0.76 (ceiling 0.61). Cl/Br is better on both.
 
+4. **A GP trained on averaged labels and averaged geometry is the real fix (2026-12-03).**
+   - **Runs:** arrays 54580879 (C+G) and 54580885 (C tier); output in `gp_vs_tree/disorder_CG_ensembleL_ensembleG_gp` and `disorder_C_ensembleL_singleG_gp`.
+   - **Scoring:** held-out series, against the 5-cell mean, on the same 530 rows. The CI is a series-bootstrap 95% interval (1000 draws) on the gain over the single-label GP.
+
+   | target | GP, single-cell labels | GP, averaged labels + geometry | gain 95% CI | C tier, averaged labels | ceiling |
+   |---|---|---|---|---|---|
+   | ω_log | 0.94 | 0.95 | [0.00, 0.01] | 0.75 | 1.00 |
+   | rel_centroid_A | 0.62 | **0.84** | [0.10, 0.37] | 0.14 | 0.95 |
+   | rel_centroid_B | 0.68 | **0.81** | [0.07, 0.22] | 0.11 | 0.97 |
+   | log_k_A | −0.18 | **0.62** | [0.48, 1.29] | −1.88 | 0.79 |
+   | log_msd_A | −0.31 | 0.12 | [0.23, 0.74] | −2.30 | 0.74 |
+   | rel_width_A | −0.15 | 0.27 | [0.28, 0.61] | −3.20 | 0.89 |
+   | rel_width_X | −0.12 | 0.12 | [0.08, 0.48] | −2.41 | 0.93 |
+   | shape_pc1 | −0.11 | 0.13 | [0.11, 0.40] | −2.09 | 0.92 |
+   | ω_max | 0.10 | 0.17 | [−0.01, 0.15] | −0.65 | 0.95 |
+
+   - **No noise tracking:** `tracks_cell` is −0.08 to 0.02, except rel_centroid_B at 0.18. These R² values are of the composition-level trend.
+   - **Well learned:** the centroids reach 0.81–0.84 and log_k_A 0.62 (80% of its ceiling).
+   - **Positive but weak:** widths, MSD and shape_pc1 are now above zero, at 0.12–0.27, well under their ceilings of 0.74–0.93.
+   - **Beats every tree variant on every target.**
+   - **The C tier fails:** composition features alone can't place a mixture within its series, so averaged geometry is the signal.
+   - **By pair:** Br/I lags on the B site (rel_centroid_B 0.20 vs Cl/Br 0.87; log_k_A 0.20 vs 0.70) but leads on the widths (rel_width_A 0.57, rel_width_X 0.53, vs Cl/Br 0.08 and −0.12).
+   - **Held-out pair:** the same refit also helps, to rel_centroid_A 0.72, rel_centroid_B 0.67 and log_k_A 0.56. rel_width_X stays at −4.0, so unseen-pair widths remain an extrapolation failure (§8a).
+   - **Figures:** `figures/rescore_r2.png` (5th and 4th panels: tree vs GP on averaged labels) and `figures/rescore_series.png`. On the example series, the two GPs share most of their per-series offset, so the gain comes from the series as a whole, not these four.
+
 **Upshot.**
 - **Production R²:** the single-cell R² values in §8–8a for A-site, B-site and stiffness targets are partly disorder noise.
-- **The decisive test is the GP refit on averaged labels and geometry.** Submitted 2026-12-03:
-  - C+G: array 54580879 → `gp_vs_tree/disorder_CG_ensembleL_ensembleG_gp`;
-  - C tier: array 54580885 → `disorder_C_ensembleL_singleG_gp`.
-- **What the trees suggest for widths and shape:**
-  - averaging won't lift them above zero;
-  - a GP trained to predict the mean may hold onto ω_log and the centroids and recover log_k_A.
+- **The fix:** train and score on SQS-averaged labels with averaged geometry. The GP then learns the real composition trend: centroids 0.81–0.84, log_k_A 0.62, ω_log 0.95.
+- **What remains unlearned along x:** widths and spectral shape (0.12–0.27).
+- **Practical consequence:**
+  - any inverse query on mixed halides should use an ensemble-trained GP, and its inputs need averaged geometry, i.e. several SQS relaxations per candidate composition;
+  - width and shape targets should not drive mixed-halide proposals.
 
 ---
 

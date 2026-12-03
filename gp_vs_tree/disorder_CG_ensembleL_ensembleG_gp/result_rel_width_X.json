@@ -1,0 +1,15 @@
+{
+ "target": "rel_width_X",
+ "pair linear": -9.551784976529103,
+ "pair base GP": -3.534211022584044,
+ "pair base tree": -8.168960739979081,
+ "series linear": -9.551784976529103,
+ "series base GP": 0.3249512566416548,
+ "series base tree": -0.6744532273909074,
+ "labels": "ensemble",
+ "geometry": "ensemble",
+ "tier": "C+G",
+ "gp": true,
+ "n_scored": 672,
+ "sec": 678.3800070285797
+}

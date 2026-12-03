@@ -38,8 +38,17 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
 - **Why the GP runs use `_gp` output dirs:** the local tree-only runs (`--no-gp`) left checkpoints in the default dirs. `gp_disorder.py` skips any (variant, scheme, fold) part that already exists, so a GP run there would never fit the GP. `sqs_ensemble_rescore.py` picks up the `_gp` dirs automatically, tagged ", gp".
 - **Bowing-only tree on averaged labels and geometry (local, done):** no noise tracking, and R² changed by ≤ 0.3. Against the mean: ω_log 0.95, centroids A/B 0.61/0.67, shape_pc1 −0.42, rel_width_X −0.66. See `descriptor_selection.md` §9b.
 - **Log truncation, found and fixed:** a script that edited this file looked up the Goals heading by its text, and that text also appears in the Conventions line near the top. It matched there and cut everything after it. That is how c718ff9 lost the file, and it happened again in b95b9e0; both are repaired. When editing this file by script, anchor on `\n## Goals` at the start of a line.
+- **GP ensemble refits (done; all 18 tasks and both summaries COMPLETED):**
+  - Rsynced back and re-scored, against the 5-cell mean on held-out series.
+  - **C+G GP on averaged labels and geometry vs the single-label GP:** rel_centroid_A 0.62 → 0.84, rel_centroid_B 0.68 → 0.81, log_k_A −0.18 → 0.62, rel_width_A −0.15 → 0.27, rel_width_X −0.12 → 0.12, shape_pc1 −0.11 → 0.13, ω_log 0.94 → 0.95. Series-bootstrap CIs on the gain exclude 0 for all but ω_max. `tracks_cell` is ≈ 0.
+  - **C tier fails** on every target except ω_log (0.75).
+  - Written up as `descriptor_selection.md` §9b item 4.
+  - `sqs_ensemble_rescore.py` figures now show the ensemble GP, with short panel titles.
+- **Proposal array 54580898 (checked 15:05):**
+  - Tasks 1 and 2 COMPLETED in about 8 min each; both 152-atom Ca–Mn cells are stable.
+  - Task 0 was preempted once and requeued; tasks 3–12 are pending.
+  - 4 of the 10 structures in tasks 1 and 2 still have small imaginary modes (−9 to −21 cm⁻¹) after the soft-mode freeze-in.
 - **Next:**
-  - once 54580881 and 54580891 finish, rsync the two `_gp` dirs back and rerun `sqs_ensemble_rescore.py`;
   - once 54580898 finishes, run selection and descriptors on `mlip_phonons_proposals`, then compare against the targets in `proposals.csv`.
 
 ---
@@ -426,9 +435,11 @@ Earlier parts of this session are summarized from its compaction notes.
 1. **Whether the forward model is accurate where the inverse search will query it**, i.e. for compositions outside the training set.
    - Within anion families this is shown (R²w 0.75–0.96).
    - Along mixed-halide series, scored against the 5-cell SQS mean (§9b):
-     - ω_log (0.94–0.95) and the A/B centroids (about 0.6–0.68) hold, also for noise-free tree refits;
-     - log_k_A, the widths and shape_pc1 are ≤ 0 for every model tried so far, against ceilings of 0.79–0.93.
-   - **Running:** GP refits on averaged labels and geometry, arrays **54580879** (C+G) and **54580885** (C tier), summaries 54580881 and 54580891.
+     - single-cell-trained models partly predict each cell's disorder noise;
+     - a GP trained on averaged labels and averaged geometry learns the real trend: ω_log 0.95, centroids 0.81–0.84, log_k_A 0.62;
+     - widths and shape_pc1 stay weak (0.12–0.27, ceilings around 0.9), and unseen-pair widths still fail.
+   - So mixed-halide queries need an ensemble-trained GP with averaged geometry inputs (several SQS relaxations per candidate).
+   - **None running:** the GP refits are done (54580879/85).
 2. **Prospective (inverse) validation:** 48 model proposals plus 17 controls from the MP pool (`data/proposals/mp_pool_v1/`), checked against MLIP phonons. This is the only end-to-end evidence so far; the retrospective check gave 5× enrichment, but about zero for the held-out halide clusters (§12).
    - **Running:** `mlip-proposals` array **54580898** (`+nod3`, output `$SCRATCH/perovskite_phonon/mlip_phonons_proposals`).
    - After it: DFPT on the best few, to check MLIP fidelity on tilted cells.

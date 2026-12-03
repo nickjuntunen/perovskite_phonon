@@ -1,0 +1,15 @@
+{
+ "target": "log_k_A",
+ "pair linear": -2.8172664629244175,
+ "pair base GP": 0.6923621660034417,
+ "pair base tree": 0.21550119254073508,
+ "series linear": -2.8172664629244175,
+ "series base GP": 0.7369837776563644,
+ "series base tree": 0.5995483349963879,
+ "labels": "ensemble",
+ "geometry": "ensemble",
+ "tier": "C+G",
+ "gp": true,
+ "n_scored": 672,
+ "sec": 489.30678963661194
+}

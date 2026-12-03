@@ -39,7 +39,7 @@ gives each composition's configurational average. This script:
 
 3. Figures (in <set>/analysis/figures): rescore_r2.png (R2 single -> ensemble
    per target for the headline models) and rescore_series.png (example series:
-   single-SQS values, ensemble mean +- sem, held-out-pair GP prediction).
+   single-SQS values, ensemble mean +- sem, held-out-series GP on single vs averaged labels).
 
 Usage (after steps 1-4 of postprocess_sqs_ensemble.sh):
     uv run python3 scripts/analysis/sqs_ensemble_rescore.py
@@ -58,8 +58,9 @@ import pandas as pd
 
 SET_DIR = PROJECT_ROOT / "data" / "mixed_halides_ensemble"
 GP_DIR = PROJECT_ROOT / "gp_vs_tree"
+ENS_GP = "base series GP [CG, ensemble labels, ensemble geometry, gp]"  # gp_disorder.py --labels/--geometry ensemble, GP run
 HEADLINE = ["linear", "held-out pair GP", "held-out pair tree", "base series GP", "base series tree"]
-GREY, BLUE, ORANGE, AQUA = "#8a8984", "#2a78d6", "#eb6834", "#1baf7a"
+GREY, BLUE, ORANGE, AQUA, INK = "#8a8984", "#2a78d6", "#eb6834", "#1baf7a", "#333333"
 
 
 def notebook_tables() -> dict:
@@ -243,8 +244,7 @@ def figures(res: pd.DataFrame, base: pd.DataFrame, sources: dict, targets: list[
                          "ytick.color": "#555"})
     LO = -1.5
     show = [s for s in ["linear", "held-out pair GP", "base series GP",
-                        "base series GP [CG, ensemble labels, ensemble geometry]",
-                        "base series tree [C, ensemble labels, single geometry]"]
+                        ENS_GP, "base series tree [CG, ensemble labels, ensemble geometry]"]
             if s in set(res["source"]) and res.loc[res["source"] == s, "R2_single"].notna().any()]
     a = res[res["subset"] == "all"]
     order = [t for t in targets if t in set(a["target"])]
@@ -266,7 +266,11 @@ def figures(res: pd.DataFrame, base: pd.DataFrame, sources: dict, targets: list[
                 ax.annotate(f"{v1:.0f}→{v2:.0f}", (LO, yi), xytext=(2, 3), textcoords="offset points",
                             fontsize=7, color="#555")
         ax.set_xlim(LO - 0.05, 1.02)
-        ax.set_title(src, fontsize=9)
+        short = {ENS_GP: "series GP,\naveraged labels + geometry",
+                 "base series tree [CG, ensemble labels, ensemble geometry]": "series tree,\naveraged labels + geometry",
+                 "base series GP": "series GP,\nsingle-cell labels", "held-out pair GP": "held-out pair GP,\nsingle-cell labels",
+                 "linear": "end-member line"}
+        ax.set_title(short.get(src, src), fontsize=9)
         ax.set_xlabel("R²(series)")
         ax.grid(axis="x", color="#e6e5e0", lw=0.6)
     axes[0][0].set_yticks(np.arange(len(order)), order)
@@ -279,11 +283,13 @@ def figures(res: pd.DataFrame, base: pd.DataFrame, sources: dict, targets: list[
     fig.savefig(fig_dir / "rescore_r2.png", dpi=170)
     plt.close(fig)
 
-    # example series: the target where averaging moved R2 most for the held-out-pair GP
-    src = "held-out pair GP"
-    d = a[a["source"] == src]
-    if not len(d):
+    # example series: held-out-series GP trained on single-cell labels vs on averaged labels + geometry
+    srcs = [(s, lab, c, m) for s, lab, c, m in
+            [("base series GP", "GP, single-cell labels", AQUA, "s--"),
+             (ENS_GP, "GP, averaged labels + geometry", INK, "^-")] if s in set(a["source"])]
+    if not srcs:
         return
+    d = a[a["source"] == srcs[0][0]]
     ex = [t for t in ["rel_width_X", "shape_pc1", "rel_centroid_B", "log_msd_A"] if t in set(d["target"])][:3]
     # the two longest series of each pair
     per = base.groupby("series").agg(n=("x2", "size"), pair=("pair", "first"))
@@ -294,14 +300,15 @@ def figures(res: pd.DataFrame, base: pd.DataFrame, sources: dict, targets: list[
         return
     fig, axes = plt.subplots(len(ex), len(pick), figsize=(2.6 * len(pick), 2.1 * len(ex)), squeeze=False)
     for i, t in enumerate(ex):
-        pred = sources[(src, t)]
         for j, s in enumerate(pick):
             ax = axes[i][j]
             b = base[base["series"] == s].sort_values("x2")
             ax.errorbar(b["x2"], b[f"{t}_mean"], yerr=b[f"{t}_sem"], fmt="o-", color=ORANGE, ms=4, lw=1.5,
                         capsize=2, label="5-SQS mean ± s.e.")
             ax.plot(b["x2"], b[f"{t}_single"], "o", color=BLUE, ms=4, label="single SQS (production)")
-            ax.plot(b["x2"], pred.reindex(b.index), "s--", color=AQUA, ms=3.5, lw=1.2, label=src)
+            for src, lab, c, m in srcs:
+                if (src, t) in sources:
+                    ax.plot(b["x2"], sources[(src, t)].reindex(b.index), m, color=c, ms=3.5, lw=1.2, label=lab)
             if i == 0:
                 ax.set_title(s, fontsize=8)
             if j == 0:

@@ -1,0 +1,15 @@
+{
+ "target": "log_omega_log",
+ "pair linear": 0.9385998987631684,
+ "pair base GP": 0.48380138072665657,
+ "pair base tree": 0.6994333866187483,
+ "series linear": 0.9385998987631684,
+ "series base GP": 0.831989326860097,
+ "series base tree": 0.8420820425676261,
+ "labels": "ensemble",
+ "geometry": "single",
+ "tier": "C",
+ "gp": true,
+ "n_scored": 672,
+ "sec": 195.14401197433472
+}

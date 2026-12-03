@@ -1,0 +1,15 @@
+{
+ "target": "rel_centroid_A",
+ "pair linear": 0.3395809619442566,
+ "pair base GP": 0.6922411430240389,
+ "pair base tree": 0.08163745491497953,
+ "series linear": 0.3395809619442566,
+ "series base GP": 0.8691328183503698,
+ "series base tree": 0.7068046016151166,
+ "labels": "ensemble",
+ "geometry": "ensemble",
+ "tier": "C+G",
+ "gp": true,
+ "n_scored": 672,
+ "sec": 717.8375697135925
+}
