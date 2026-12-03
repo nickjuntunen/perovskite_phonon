@@ -464,13 +464,21 @@ Each production mixture is one SQS realization. A different cell of the same com
 
    - **C tier:** composition-only features are far worse. Geometry carries real signal, not just noise.
    - **Widths and shape:** they stay below zero under every tree variant, against ceilings of 0.89–0.93. These targets are unlearned along x, not noise-limited.
-   - **Bowing-only tree:** it is the best tree on shape_pc1 and rel_width_X (it was the worst GP variant in §8a). Its ensemble refit hasn't been run.
+   - **Bowing-only tree:** it is the best tree on shape_pc1 and rel_width_X (it was the worst GP variant in §8a).
+   - **Bowing-only tree refit on averaged labels and geometry (2026-12-03):**
+     - **R² vs the mean:** ω_log 0.95, rel_centroid_A 0.61, rel_centroid_B 0.67, ω_max 0.34, shape_pc1 −0.42, rel_width_X −0.66, rel_width_A −0.67, log_k_A −0.84, log_msd_A −0.66.
+     - **Change from the single-label version:** at most 0.3.
+     - **Noise tracking:** none (`tracks_cell` −0.12 to 0.08).
+     - **Reading:** its centroid and ω_log scores are noise-free. They match the GP's single-label scores (0.62/0.68/0.94), and the GP's include tracked noise.
+     - **What averaging changes:** a slightly better shape_pc1 and ω_max, nothing else.
 
 3. **Br/I is the hard pair.** It does worst on both B-site targets: for the base series GP, rel_centroid_B goes from 0.55 to −0.67 against the mean, and log_k_A goes from 0.51 to −0.76 (ceiling 0.61). Cl/Br is better on both.
 
 **Upshot.**
 - **Production R²:** the single-cell R² values in §8–8a for A-site, B-site and stiffness targets are partly disorder noise.
-- **The decisive test is the GP refit on averaged labels and geometry.** `gp_disorder.py --labels ensemble --geometry ensemble` is ready and needs Sherlock.
+- **The decisive test is the GP refit on averaged labels and geometry.** Submitted 2026-12-03:
+  - C+G: array 54580879 → `gp_vs_tree/disorder_CG_ensembleL_ensembleG_gp`;
+  - C tier: array 54580885 → `disorder_C_ensembleL_singleG_gp`.
 - **What the trees suggest for widths and shape:**
   - averaging won't lift them above zero;
   - a GP trained to predict the mean may hold onto ω_log and the centroids and recover log_k_A.

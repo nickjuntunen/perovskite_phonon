@@ -3,13 +3,17 @@
  "pair linear": -2.955774232438082,
  "pair base GP": NaN,
  "pair base tree": -1.1705436601078625,
+ "pair dis_delta GP": NaN,
+ "pair dis_delta tree": -0.862879715356887,
  "series linear": -2.955774232438082,
  "series base GP": NaN,
  "series base tree": -0.6580185898118078,
+ "series dis_delta GP": NaN,
+ "series dis_delta tree": -0.03477139914019167,
  "labels": "ensemble",
  "geometry": "ensemble",
  "tier": "C+G",
  "gp": false,
  "n_scored": 672,
- "sec": 5.574831485748291
+ "sec": 4.900611162185669
 }
