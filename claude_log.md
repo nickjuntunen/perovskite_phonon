@@ -53,8 +53,17 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
   - All hits are oxides; halide proposals miss by 4–13.
   - Forward model on the new compositions: correlation of predicted with measured 0.81–0.99, |z| ≤ 2 for 86–95%.
   - Only 3 controls are scored so far. See `descriptor_selection.md` §12.
+- **A-site audit of the training set (checked 2026-12-04; `data/mp_perovskites/a_site_audit.csv`):**
+  - `metadata_stable.csv` has no a_sites for 404 of 3,949 rows. CrystalNN undercounts A-site CN in tilted cells, so the structure check leaves those cations off both lists.
+  - The descriptor fallback then assigns A per atom only if ECoN ≥ 7.5. Real A cations in tilted or lone-pair cells sit at 5.9–7.5.
+  - Of the 179 stable, site-assigned training rows without a_sites:
+    - 84 are dropped, because every A atom went to B (n_A = 0);
+    - 30 are kept, but part of their A cations is counted as B. These are mainly Ruddlesden–Popper phases and tilted double perovskites, so their per-sublattice targets are wrong;
+    - 65 are fine.
+  - About 52 of the dropped formulas are genuine perovskites: PbZrO₃, PbHfO₃, PZT, PSN, NaNbO₃, KCaCl₃, K₂AgBiBr₆, K₂NaBiCl₆, Tl halides, BiFeO₃.
+  - About 20 are oxyanion compounds (selenites, iodates, chlorates; ECoN 3.0), where dropping them is correct.
+  - **Not fixed yet**, because a fix changes the training set and everything downstream. Awaiting your decision.
 - **Open:**
-  - is the training set dropping K-site compounds the same way, through missing a_sites in `metadata_stable.csv`? Not checked;
   - re-run the pipeline and evaluation when 54580898 finishes.
 
 ---
