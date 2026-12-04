@@ -105,9 +105,9 @@ def reattach_clusters(out_dir: Path) -> None:
         print(f"  {name}: {df[col].notna().sum()}/{len(df)} rows labelled")
 
 
-def attach_mp_metadata(df: pd.DataFrame) -> pd.DataFrame:
-    if MP_METADATA_STABLE.exists():
-        mp = pd.read_csv(MP_METADATA_STABLE)[["material_id", *MP_COLUMNS]]
+def attach_mp_metadata(df: pd.DataFrame, metadata: Path = MP_METADATA_STABLE) -> pd.DataFrame:
+    if metadata.exists():
+        mp = pd.read_csv(metadata)[["material_id", *MP_COLUMNS]]
         df = df.merge(mp.rename(columns={c: f"mp_{c}" for c in MP_COLUMNS}), on="material_id", how="left")
     return attach_clusters(df)
 
@@ -154,6 +154,10 @@ def main() -> None:
     parser.add_argument("--group-by", choices=["formula", "run"], default="formula",
                         help="Select per reduced formula (default) or per run (mixed-halide noise check)")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--mp-metadata", type=Path, default=MP_METADATA_STABLE,
+                        help="MP metadata with the site lists (a_sites/b_sites/x_site) to attach by material_id "
+                             "(default: the sweep's metadata_stable.csv; the proposal pool's is "
+                             "data/proposals/<set>/pool_metadata.csv)")
     parser.add_argument("--copy-structures", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--reattach-clusters", action="store_true",
                         help="Only replace the chemical-cluster columns of --out-dir's existing outputs "
@@ -164,7 +168,7 @@ def main() -> None:
         return
 
     root = args.root.resolve()
-    df = attach_mp_metadata(collect(root, args.symprec, args.workers))
+    df = attach_mp_metadata(collect(root, args.symprec, args.workers), args.mp_metadata)
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     picked = select(df, args.imag_tol, args.energy_window, root, args.unstable_margin, args.group_by)

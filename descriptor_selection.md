@@ -583,7 +583,34 @@ That makes 60 target draws. Output: `data/proposals/retrospective/`; figure `fig
 - **For the prospective set this is pessimistic for halides.** There, all MP clusters (halides included) are in training. The halide targets t1–t3 (Rb₂LiTlBr₆, Cs₂LiBiF₆, K₂NaTlCl₆) still have predicted median misses of 4.1–5.5, against 1.4–1.9 for the oxide targets. So expect fewer hits on them.
 - **Limits.** Only 6 targets per cluster, so per-cluster rates are uncertain by about ±0.1–0.2. The retrospective trains on MP polymorphs only (no mixed halides). It scores against MLIP labels, so it says nothing about MLIP-vs-DFT fidelity.
 
-**Prospective set** (`data/proposals/mp_pool_v1/`): 48 proposals (6 medoid targets × 8) and 17 random controls from 1,219 never-computed MP perovskites. Nothing is computed yet. It needs a no-D3 MLIP run (`MODEL=...+nod3`), and some cells are 152–156 atoms (Ca–Mn oxides).
+**Prospective set** (`data/proposals/mp_pool_v1/`): 48 proposals (6 medoid targets × 8) and 17 random controls from 1,219 never-computed MP perovskites. They run as MLIP array 54580898 (`+nod3`, output `$SCRATCH/perovskite_phonon/mlip_phonons_proposals`).
+
+**Interim result, 29 of 65 structures (2026-12-04).** Source: `scripts/analysis/evaluate_proposals.py` → `data/proposals/mp_pool_v1/mlip/{evaluation.csv, evaluation_summary.csv, fig_evaluation.png}`.
+
+*Pipeline.* Selection ran per run with `--mp-metadata mlip/site_metadata.csv`: the pool metadata, plus the A site filled in where exactly one cation is not listed as B or X, which covers the K double chlorides. The default `metadata_stable.csv` has no rows for these pool structures, so without this the site lists were empty.
+
+*Stability.*
+- 7 of the 29 computed structures stay dynamically unstable after the rattle and soft-mode freeze-in, with ω_min −8 to −16 cm⁻¹. All 7 are halides: 4 proposals (Rb₂AlAgBr₆, Cs₂ScHgF₆, Rb₂FeHgF₆, KRb₂AlBr₆) and 3 controls (KInCl₃, Cs₂AsAuCl₆, Cs₂SbAuBr₆).
+- These count as feasibility misses and are not scored on the targets.
+
+*Hits.* 19 proposals are scored, each against its own target, and 3 controls, each against all 6 targets (18 pairs):
+
+| tol | proposals hit | controls hit (base rate) |
+|---|---|---|
+| ±2 | 2/19 (0.11) | 0/18 |
+| ±3 | 8/19 (0.42) | 0/18 |
+| ±5 | 14/19 (0.74) | 1/18 (0.06) |
+
+- **Misses:** the median miss is 3.6 for proposals against 20 for controls.
+- **Oxides vs halides:** every hit at ±3 is an oxide (targets t0, t4, t5). The halide proposals (t1–t3) miss by 4–13, in line with their larger predicted misses (§12 retrospective).
+- **Predicted vs measured:** the measured miss runs about 1.5× the GP-mean prediction (fig. (b)). That is expected, since the GP mean ignores the predictive spread.
+
+*Forward model on new chemistry.* 22 structures, scored with the C-tier inputs only:
+- **Correlation of predicted with measured:** 0.99 for ω_log and rel_centroid_B, 0.94–0.95 for rel_centroid_A and shape_pc1, 0.81 for rel_width_A.
+- **Calibration:** |z| ≤ 2 for 86–95% of structures on each axis, close to the nominal 95%.
+- **Typical error:** the median |residual| is 0.8–1.5 MLIP-noise units.
+
+*Limits.* Only 3 controls are scored so far, so the base rate is very uncertain. The halide targets also lose structures to dynamic instability. Re-run the evaluation when the array finishes (36 structures to go).
 
 ## Caveats and next step
 

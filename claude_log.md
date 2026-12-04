@@ -27,6 +27,38 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
 
 ---
 
+## 2026-12-04: proposal set, interim evaluation (29/65 structures)
+
+- **Array 54580898 at 10:55:** tasks 1–4 COMPLETED; tasks 0, 5 and 6 were preempted once each and requeued; tasks 7–12 pending. 29 of 65 structures have meta.json; no failed structures in any log.
+- **New `scripts/analysis/evaluate_proposals.py`:**
+  - targets are the notebook's, with shape PCs in the MP basis;
+  - miss is Chebyshev, in MLIP-noise units; proposals are scored against their own target, controls against every target;
+  - the forward-model check is z = (y − μ)/σ;
+  - outputs: `data/proposals/mp_pool_v1/mlip/{evaluation.csv, evaluation_summary.csv, fig_evaluation.png}`.
+- **Pipeline for the set:**
+  ```
+  R=mnt/mlip_phonons_proposals/MACE-matpes-r2scan-omat-ft; O=data/proposals/mp_pool_v1/mlip
+  select_stable_polymorphs.py --group-by run --root $R --out-dir $O/selection --no-copy-structures --mp-metadata $O/site_metadata.csv
+  extract_design_descriptors.py --root $R --polymorphs-csv $O/selection/stable_polymorphs.csv --candidates-csv $O/selection/candidates.csv --out-csv $O/design_descriptors.csv
+  evaluate_proposals.py
+  ```
+- **`select_stable_polymorphs.py --mp-metadata` (new):**
+  - Without it, the site lists came only from `metadata_stable.csv`, which has none of the pool structures. So every proposal got empty site lists, and the two mixed-valence Au compounds failed with "no anion found".
+  - `site_metadata.csv` is `pool_metadata.csv` with the A site filled in where exactly one cation is not listed as B or X (214 of the 235 missing rows).
+  - The Ca–Mn oxides list only Mn as B, so they stay on the coordination-based assignment.
+  - Before the fill, K2NaNdCl6 and K2ScInCl6 had K counted on the B sublattice (n_A = 0).
+- **Result:**
+  - 7 of the 29 structures stay dynamically unstable, all halides.
+  - At ±3, 8 of 19 proposals hit their target, against 0 of 18 control–target pairs; at ±5, 14/19 against 1/18. The median miss is 3.6 vs 20.
+  - All hits are oxides; halide proposals miss by 4–13.
+  - Forward model on the new compositions: correlation of predicted with measured 0.81–0.99, |z| ≤ 2 for 86–95%.
+  - Only 3 controls are scored so far. See `descriptor_selection.md` §12.
+- **Open:**
+  - is the training set dropping K-site compounds the same way, through missing a_sites in `metadata_stable.csv`? Not checked;
+  - re-run the pipeline and evaluation when 54580898 finishes.
+
+---
+
 ## 2026-12-03: submissions (GP ensemble refits, proposal MLIP array); bowing-only tree refit
 
 - **Sherlock check:** no jobs from this project had run since 2026-11-20; every job since is in `mat_tmmc`. I remounted `mnt/` after you re-opened the SSH tunnel.
@@ -420,7 +452,7 @@ Earlier parts of this session are summarized from its compaction notes.
 
 ## Goals and key evidence (keep last; rewrite on every update)
 
-*Rewritten 2026-12-03.*
+*Rewritten 2026-12-04.*
 
 **Goals.**
 - **Inverse design of perovskite phonons:** choose a design target on the phonon side and determine which compositions yield it.
@@ -441,5 +473,6 @@ Earlier parts of this session are summarized from its compaction notes.
    - So mixed-halide queries need an ensemble-trained GP with averaged geometry inputs (several SQS relaxations per candidate).
    - **None running:** the GP refits are done (54580879/85).
 2. **Prospective (inverse) validation:** 48 model proposals plus 17 controls from the MP pool (`data/proposals/mp_pool_v1/`), checked against MLIP phonons. This is the only end-to-end evidence so far; the retrospective check gave 5× enrichment, but about zero for the held-out halide clusters (§12).
-   - **Running:** `mlip-proposals` array **54580898** (`+nod3`, output `$SCRATCH/perovskite_phonon/mlip_phonons_proposals`).
-   - After it: DFPT on the best few, to check MLIP fidelity on tilted cells.
+   - **Interim (29/65 computed):** at ±3, 8 of 19 proposals hit their target against 0 of 18 control–target pairs, all hits oxides. The forward model holds on the new compositions (predicted vs measured correlation 0.81–0.99, calibrated σ). 7 halides stay dynamically unstable.
+   - **Running:** `mlip-proposals` array **54580898** (36 structures to go; tasks 0, 5, 6 requeued after preemption; 7–12 pending).
+   - After it: the full evaluation, then DFPT on the best few, to check MLIP fidelity on tilted cells.
