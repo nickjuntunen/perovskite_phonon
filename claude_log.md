@@ -40,7 +40,11 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
   - Backups of everything overwritten: `data/pre_asite_fix_2026-12-04/`.
 - **Target t5's medoid (Ca₃Cr₂O₇, a Ruddlesden–Popper phase) was itself mis-assigned:** corrected, its rel_centroid_A/rel_width_A/rel_centroid_B move by +3.3/+3.3/+3.8 noise units. `evaluate_proposals.py` now re-reads target vectors from the medoids (`--frozen-targets` for targets.csv as written); predicted_miss stays against targets.csv.
 - **Interim evaluation after the fix (29/65; log-W2 shape; refreshed targets):** hits at ±2/±3/±5: proposals 5/9/15 of 19, controls 0/0/1 of 18; median miss 3.1 vs 18.8. Frozen targets: 3/5/10. rel_centroid_B still sets most misses (7 oxide proposals, 9 controls); halides miss by 3.9–13.
-- **Not redone yet:** `gp_try.py` (§8, local, ~1.5 h per target × 24), the three `gp_disorder.py` arrays on Sherlock (base, and the two ensemble `_gp` refits; old output dirs must be moved aside first, since finished parts are skipped), the SQS-ensemble re-scoring and `descriptor_selection.md`. Nothing committed.
+- **Committed** fd6dc71; the stale GP outputs removed in 30f6106 (old results stay in fd6dc71's tree; on Sherlock they're also in `gp_vs_tree/pre_asite_fix/`). Code and fixed data synced to Sherlock (md5 checked).
+- **Refits submitted (at the user's request), on the fixed data:**
+  - Sherlock `gp_disorder.py` GP arrays (9 tasks each, `run_gp_disorder.sbatch`) + `--summarize` jobs: base **54741636** → **54741641**; `--labels ensemble --geometry ensemble --variants base --out …/disorder_CG_ensembleL_ensembleG_gp` **54741644** → **54741646**; `--tier C --labels ensemble --variants base --out …/disorder_C_ensembleL_singleG_gp` **54741652** → **54741656**.
+  - Local, tmux session `perovskite`, window `refits`, started 15:03: `gp_vs_tree/run_asite_refits.sh` runs `gp_try.py` over the 23 `gp_all.csv` targets, then the four tree-only `gp_disorder.py --no-gp` configs (9 targets each) and their summaries. Log `gp_vs_tree/run_asite_refits.log` ("ALL DONE" at the end).
+- **Then:** rsync the three Sherlock output dirs back, rerun `sqs_ensemble_rescore.py` and `plot_gp_disorder.py` / `plot_gp_vs_tree.py`, update `descriptor_selection.md` §5–§9b and §12.
 
 ---
 
@@ -508,7 +512,7 @@ Earlier parts of this session are summarized from its compaction notes.
      - widths and shape_pc1 stay weak (0.12–0.27, ceilings around 0.9), and unseen-pair widths still fail.
    - So mixed-halide queries need an ensemble-trained GP with averaged geometry inputs (several SQS relaxations per candidate).
    - **A-site fix applied (2026-12-04 afternoon):** 48 more sweep rows pass the site cuts and the mis-assigned ones are corrected. The notebook scorecard moved little except rel_centroid_A (R²w 0.93 → 0.88). The GP numbers above are pre-fix.
-   - **None running.** To redo on the fixed data: the three `gp_disorder.py` arrays on Sherlock and `gp_try.py`; not submitted.
+   - **Running (refits on the fixed data):** Sherlock arrays **54741636**, **54741644**, **54741652** (summaries 54741641/46/56); local tmux `perovskite:refits` (`gp_try.py`, then the tree-only configs).
 2. **Prospective (inverse) validation:** 48 model proposals plus 17 controls from the MP pool (`data/proposals/mp_pool_v1/`), checked against MLIP phonons. This is the only end-to-end evidence so far; the retrospective check gave 5× enrichment, but about zero for the held-out halide clusters (§12).
    - **Interim (29/65 computed, after the A-site fix, shape axis = log-W2, targets re-read from their medoids):** at ±2/±3/±5, 5/9/15 of 19 proposals hit their target against 0/0/1 of 18 control–target pairs; all hits oxides. rel_centroid_B sets most misses. The forward model holds on the new compositions (predicted vs measured correlation 0.81–0.99, calibrated σ). 7 halides stay dynamically unstable.
    - **Running:** `mlip-proposals` array **54580898** (36 structures to go; tasks 0, 5, 6 requeued after preemption; 7–12 pending).
