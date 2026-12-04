@@ -62,9 +62,19 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
     - 65 are fine.
   - About 52 of the dropped formulas are genuine perovskites: PbZrO₃, PbHfO₃, PZT, PSN, NaNbO₃, KCaCl₃, K₂AgBiBr₆, K₂NaBiCl₆, Tl halides, BiFeO₃.
   - About 20 are oxyanion compounds (selenites, iodates, chlorates; ECoN 3.0), where dropping them is correct.
-  - **Not fixed yet**, because a fix changes the training set and everything downstream. Awaiting your decision.
+  - **Decision (2026-12-04): hold off.** You asked to wait, so the interim proposal evaluation isn't compared across two training sets. Do not change the site lists or rerun descriptors until you give the go-ahead.
+  - **Proposed fix, for when it's approved:**
+    - assign A by elimination (any cation not listed as B or X) for the 389 rows with exactly one leftover cation;
+    - keep the drop where that cation's ECoN is < 4.5, i.e. oxyanion formers in selenites, iodates and chlorates;
+    - give the 15 rows with two leftover cations hand-made site lists;
+    - rerun `extract_design_descriptors.py` for the about 114 affected rows (delete them from the CSV first; `--resume` keys on run/state, so it won't redo them otherwise).
+  - **Downstream to redo after the fix:**
+    - the notebook (scorecard, §5–§8), the GP-vs-tree and `gp_disorder.py` fits, the SQS-ensemble re-scoring and the target clusters;
+    - the proposal pool's C-tier site features (built the same way from `metadata_verified.csv`);
+    - the proposal evaluation (`evaluate_proposals.py`; `mlip/site_metadata.csv` already uses the elimination fill for the 214 single-leftover pool rows).
 - **Open:**
-  - re-run the pipeline and evaluation when 54580898 finishes.
+  - re-run the pipeline and evaluation when 54580898 finishes;
+  - then decide on the A-site fix above.
 
 ---
 
@@ -481,6 +491,10 @@ Earlier parts of this session are summarized from its compaction notes.
      - widths and shape_pc1 stay weak (0.12–0.27, ceilings around 0.9), and unseen-pair widths still fail.
    - So mixed-halide queries need an ensemble-trained GP with averaged geometry inputs (several SQS relaxations per candidate).
    - **None running:** the GP refits are done (54580879/85).
+   - **Caveat, pending fix (on hold, see the 2026-12-04 entry):**
+     - missing A-site lists drop 84 training rows, about 52 of them genuine perovskites (Pb oxides, K/Rb/Tl halides);
+     - they mis-assign A atoms to B in 30 more (Ruddlesden–Popper phases, tilted double perovskites);
+     - about 4% of the training set, concentrated in A-site-heavy chemistry, so every forward-model number above may shift once fixed.
 2. **Prospective (inverse) validation:** 48 model proposals plus 17 controls from the MP pool (`data/proposals/mp_pool_v1/`), checked against MLIP phonons. This is the only end-to-end evidence so far; the retrospective check gave 5× enrichment, but about zero for the held-out halide clusters (§12).
    - **Interim (29/65 computed):** at ±3, 8 of 19 proposals hit their target against 0 of 18 control–target pairs, all hits oxides. The forward model holds on the new compositions (predicted vs measured correlation 0.81–0.99, calibrated σ). 7 halides stay dynamically unstable.
    - **Running:** `mlip-proposals` array **54580898** (36 structures to go; tasks 0, 5, 6 requeued after preemption; 7–12 pending).
