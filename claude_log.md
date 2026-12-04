@@ -27,6 +27,23 @@ Progress record for Claude Code sessions on this repo (CLAUDE.md points new sess
 
 ---
 
+## 2026-12-04 (afternoon): log-W2 shape axis, A-site fix applied
+
+- **shape_pc1 checks:** stable as a basis (bootstrap |cos| 1.000, per-family PC1 |cos| 0.96–0.99), and ≈ the top-20%-minus-rest contrast of Q/ω̄ (r ≥ 0.99 in every family). But the cut is fixed at p = 0.8 while the real gap moves (median p_gap 0.80 halides, 0.94 oxides), so it doesn't mean "stretch-band separation" for most oxides.
+- **Shape axis now log-W2** (`evaluate_proposals.py`, `miss`): W2 between ln Q(p) − ⟨ln Q⟩ of the structure and the target medoid, the two lowest levels (p < 1/32, acoustic, mesh-set) dropped. Noise unit 0.0223 from the gauntlet's 8 MLIPs. Linear W2 is 77% stretch band and 3% soft end; log-W2 is 44% and 19%. `miss_pc1` (the shape_pc1 version, the metric the proposals were ranked on) and `miss_w2` (linear) are kept; new `worst_axis` and per-axis `d_*` columns; `fig_shape_w2.png`.
+- **Schematic:** `scripts/analysis/plot_target_schematic.py` → `data/target_clusters/target_schematic.png`. Four panels (cell, scalar targets on a cartoon vDOS, log-W2 shape, hit box), labels only.
+- **A-site fix, applied at the user's go-ahead** (approved 2026-12-04; the user also asked to raise the guard from 4.5):
+  - `assign_sublattices`: if B is listed, A isn't, and exactly one cation element is on neither list, that element is A when its median ECoN ≥ `ECON_ELIM_MIN` = **5.75**. Below that: oxyanion formers (~3) and the small cations of non-perovskite orderings (LiNbO₃-type Li 5.4, ilmenite FeSnO₃ 5.5, Mg₂BB′O₆ 5.2–5.5, Zn₂BB′O₆ 3.3–4.6, In⁺ halides 5.3–5.7) stay unassigned and drop. BiFeO₃'s Bi (5.80) and ScMnO₃'s Sc (5.88) are kept. AgNbO₃'s Ag reads 4.2–4.6 and stays dropped (pool only).
+  - New `src/analysis/site_overrides.py`: hand-made A lists for the multi-leftover entries (9 MP sweep, 20 pool incl. the Ca–Mn oxides). Applied in `extract_design_descriptors.py`, `composition_features.mp_feature_rows` and `propose_candidates.py`.
+  - Recomputed: the 283 sweep rows without a_sites (158 now pass the site cuts, was 110; none lost; other 2,941 rows bit-identical), composition features (64 rows changed), the notebook (scratchpad run; 2,694 polymorphs kept, was 2,657; PR 4.5), target clusters and noise scales (noise units unchanged to 4 decimals), proposal selection + descriptors (now on `pool_metadata.csv`; the 5 Ca–Mn oxides go from e.g. 9:23 to 16:16 A:B).
+  - Scorecard moves are small except rel_centroid_A: R²w C+G 0.93 → 0.88 (R² 0.95 → 0.91); held-out anion log_k_A −0.42 → −0.13. Not yet explained; plausibly the added lone-pair Pb/Bi and K/Tl-halide A sites are harder.
+  - Backups of everything overwritten: `data/pre_asite_fix_2026-12-04/`.
+- **Target t5's medoid (Ca₃Cr₂O₇, a Ruddlesden–Popper phase) was itself mis-assigned:** corrected, its rel_centroid_A/rel_width_A/rel_centroid_B move by +3.3/+3.3/+3.8 noise units. `evaluate_proposals.py` now re-reads target vectors from the medoids (`--frozen-targets` for targets.csv as written); predicted_miss stays against targets.csv.
+- **Interim evaluation after the fix (29/65; log-W2 shape; refreshed targets):** hits at ±2/±3/±5: proposals 5/9/15 of 19, controls 0/0/1 of 18; median miss 3.1 vs 18.8. Frozen targets: 3/5/10. rel_centroid_B still sets most misses (7 oxide proposals, 9 controls); halides miss by 3.9–13.
+- **Not redone yet:** `gp_try.py` (§8, local, ~1.5 h per target × 24), the three `gp_disorder.py` arrays on Sherlock (base, and the two ensemble `_gp` refits; old output dirs must be moved aside first, since finished parts are skipped), the SQS-ensemble re-scoring and `descriptor_selection.md`. Nothing committed.
+
+---
+
 ## 2026-12-04: proposal set, interim evaluation (29/65 structures)
 
 - **Array 54580898 at 10:55:** tasks 1–4 COMPLETED; tasks 0, 5 and 6 were preempted once each and requeued; tasks 7–12 pending. 29 of 65 structures have meta.json; no failed structures in any log.
@@ -471,7 +488,7 @@ Earlier parts of this session are summarized from its compaction notes.
 
 ## Goals and key evidence (keep last; rewrite on every update)
 
-*Rewritten 2026-12-04.*
+*Rewritten 2026-12-04 (afternoon).*
 
 **Goals.**
 - **Inverse design of perovskite phonons:** choose a design target on the phonon side and determine which compositions yield it.
@@ -490,12 +507,9 @@ Earlier parts of this session are summarized from its compaction notes.
      - a GP trained on averaged labels and averaged geometry learns the real trend: ω_log 0.95, centroids 0.81–0.84, log_k_A 0.62;
      - widths and shape_pc1 stay weak (0.12–0.27, ceilings around 0.9), and unseen-pair widths still fail.
    - So mixed-halide queries need an ensemble-trained GP with averaged geometry inputs (several SQS relaxations per candidate).
-   - **None running:** the GP refits are done (54580879/85).
-   - **Caveat, pending fix (on hold, see the 2026-12-04 entry):**
-     - missing A-site lists drop 84 training rows, about 52 of them genuine perovskites (Pb oxides, K/Rb/Tl halides);
-     - they mis-assign A atoms to B in 30 more (Ruddlesden–Popper phases, tilted double perovskites);
-     - about 4% of the training set, concentrated in A-site-heavy chemistry, so every forward-model number above may shift once fixed.
+   - **A-site fix applied (2026-12-04 afternoon):** 48 more sweep rows pass the site cuts and the mis-assigned ones are corrected. The notebook scorecard moved little except rel_centroid_A (R²w 0.93 → 0.88). The GP numbers above are pre-fix.
+   - **None running.** To redo on the fixed data: the three `gp_disorder.py` arrays on Sherlock and `gp_try.py`; not submitted.
 2. **Prospective (inverse) validation:** 48 model proposals plus 17 controls from the MP pool (`data/proposals/mp_pool_v1/`), checked against MLIP phonons. This is the only end-to-end evidence so far; the retrospective check gave 5× enrichment, but about zero for the held-out halide clusters (§12).
-   - **Interim (29/65 computed):** at ±3, 8 of 19 proposals hit their target against 0 of 18 control–target pairs, all hits oxides. The forward model holds on the new compositions (predicted vs measured correlation 0.81–0.99, calibrated σ). 7 halides stay dynamically unstable.
+   - **Interim (29/65 computed, after the A-site fix, shape axis = log-W2, targets re-read from their medoids):** at ±2/±3/±5, 5/9/15 of 19 proposals hit their target against 0/0/1 of 18 control–target pairs; all hits oxides. rel_centroid_B sets most misses. The forward model holds on the new compositions (predicted vs measured correlation 0.81–0.99, calibrated σ). 7 halides stay dynamically unstable.
    - **Running:** `mlip-proposals` array **54580898** (36 structures to go; tasks 0, 5, 6 requeued after preemption; 7–12 pending).
    - After it: the full evaluation, then DFPT on the best few, to check MLIP fidelity on tilted cells.

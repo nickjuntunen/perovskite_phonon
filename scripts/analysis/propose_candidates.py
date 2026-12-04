@@ -124,6 +124,8 @@ def build_pool(out_dir: Path, max_e_hull: float, swept_formulas: set[str]) -> pd
           & (v["energy_above_hull"] <= max_e_hull) & v["x_site"].isin(ANIONS)]
     v = v[~v["formula_pretty"].map(lambda f: Composition(f).reduced_formula).isin(swept_formulas)]
     v = v.assign(cif_path=[str(MP_DIR / c) for c in v["cif_path"]])  # relative to MP_DIR; absolute here
+    from src.analysis.site_overrides import apply_site_overrides
+    v = apply_site_overrides(v)
     out_dir.mkdir(parents=True, exist_ok=True)
     meta_path = out_dir / "pool_metadata.csv"
     v.to_csv(meta_path, index=False)

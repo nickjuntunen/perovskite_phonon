@@ -9,9 +9,18 @@ saved -- phonopy_params.yaml (force constants) -- with no new MLIP calls.
 Sublattices. Each atom is assigned to A, B or X. X is the anion (negative
 formal oxidation state, or the structural check's x_site). Cations go by the
 structural check's a_sites/b_sites when an element is listed on exactly one
-of them, and otherwise -- an element on both sites, or no site list at all --
-by its effective coordination to X (ECoN >= ECON_A_MIN: A, else B). Both
-rules depend only on species and local environment, so a sublattice is always
+of them. If the check listed B sites but no A site at all (CrystalNN
+undercounts the A-site CN in tilted cells and then leaves A off both lists;
+~10% of the MP rows) and exactly one cation element is on neither list, that
+element is A by elimination -- all its atoms -- if its median ECoN to X is
+>= ECON_ELIM_MIN. Below that it's an oxyanion former (Se in SeO3, ECoN ~3) or
+the small cation of a non-perovskite ordering (LiNbO3-type, ilmenite,
+Zn2/Mg2BB'O6), and falls through to the next rule. With two or more such elements
+the ECoN can't tell an unlisted B cation (octahedral, ~6) from a tilted-cell
+A (5.9-7.5); those rows get hand-made lists (src/analysis/site_overrides.py). Otherwise -- an element on both sites, or
+no site list at all (benchmark mode) -- each atom goes by its effective
+coordination to X (ECoN >= ECON_A_MIN: A, else B). All three rules depend only
+on species and local environment, so a sublattice is always
 a union of whole symmetry orbits; that's what makes the per-sublattice sums
 below exact on an irreducible (symmetry-reduced) q-mesh, even though the
 individual per-atom projections there are not.
@@ -74,6 +83,13 @@ SUBLATTICES = ("A", "B", "X")
 # Atoms with ECoN to X at least this are A-site, below it B-site (ideal: 12 vs 6;
 # tilting brings A down to ~8, so the split sits well between the two).
 ECON_A_MIN = 7.5
+# A by elimination (B listed, A not): a leftover cation with median ECoN at
+# least this is A. Real A cations in tilted / lone-pair cells sit at 5.8-7.5
+# (BiFeO3's Bi 5.80, ScMnO3's Sc 5.88, NaNbO3's Na 6.1); below are oxyanion
+# formers (~3) and the small cations of non-perovskite ABO3 / A2BB'O6 orderings
+# -- LiNbO3-type Li 5.4, ilmenite FeSnO3 5.5, Mg2BB'O6 5.2-5.5, Zn2BB'O6
+# 3.3-4.6, In+ halides 5.3-5.7 (data/mp_perovskites/a_site_audit.csv).
+ECON_ELIM_MIN = 5.75
 # Modes softer than this are acoustic modes right next to Gamma or residual
 # numerical noise; dropped from ln(omega), msd and thermodynamics.
 OMEGA_MIN_CM1 = 1.0
@@ -156,6 +172,18 @@ def assign_sublattices(
         raise ValueError("no anion found (no x_site and no negative oxidation state)")
     roles = np.where(is_x, "X", "?").astype("<U1")
     a_sites, b_sites = a_sites or set(), b_sites or set()
+
+    def atom_econ(k: int) -> float | None:
+        idx, d, _ = neighbors[k]
+        d_x = d[is_x[idx]]
+        return econ(d_x[d_x < 1.5 * d_x.min()]) if d_x.size else None
+
+    leftover = set(symbols[~is_x]) - b_sites
+    if b_sites and not a_sites and len(leftover) == 1:  # A by elimination
+        (s,) = leftover
+        e = [v for v in (atom_econ(k) for k in np.where(symbols == s)[0]) if v is not None]
+        if e and np.median(e) >= ECON_ELIM_MIN:
+            a_sites = {s}
     for k in np.where(~is_x)[0]:
         s = symbols[k]
         if s in a_sites and s not in b_sites:
@@ -163,10 +191,9 @@ def assign_sublattices(
         elif s in b_sites and s not in a_sites:
             roles[k] = "B"
         else:
-            idx, d, _ = neighbors[k]
-            d_x = d[is_x[idx]]
-            if d_x.size:
-                roles[k] = "A" if econ(d_x[d_x < 1.5 * d_x.min()]) >= ECON_A_MIN else "B"
+            e = atom_econ(k)
+            if e is not None:
+                roles[k] = "A" if e >= ECON_A_MIN else "B"
     return roles
 
 

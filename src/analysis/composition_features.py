@@ -305,13 +305,14 @@ def mp_feature_rows(metadata: Path) -> list[dict]:
     """composition_features for every row of an MP metadata CSV (structures
     read from its cif_path column, relative to the CSV). Rows whose metadata
     lacks an A/B assignment get one from design_descriptors.assign_sublattices
-    (site_source 'econ')."""
+    (site_source 'econ'), after site_overrides.A_SITE_OVERRIDES."""
     import pandas as pd
     from pymatgen.io.ase import AseAtomsAdaptor
 
     from src.analysis.design_descriptors import assign_sublattices, oxidation_states
+    from src.analysis.site_overrides import apply_site_overrides
 
-    meta = pd.read_csv(metadata, keep_default_na=False)
+    meta = apply_site_overrides(pd.read_csv(metadata, keep_default_na=False))
     rows = []
     for _, m in meta.iterrows():
         structure = Structure.from_file(metadata.parent / m["cif_path"])

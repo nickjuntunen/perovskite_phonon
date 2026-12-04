@@ -6,7 +6,8 @@ MLIP sweep found for the same formula.
 Polymorph mode (default), one row per stable_polymorphs.csv row:
     phonon / structure  from <root>/<dir>/phonopy_params.yaml (the saved force
                         constants; no MLIP calls), site lists from the CSV's
-                        mp_a_sites / mp_b_sites / mp_x_site
+                        mp_a_sites / mp_b_sites / mp_x_site (+ src/analysis/
+                        site_overrides.py where mp_a_sites is empty)
     instability         from candidates.csv:
         distortion_energy_meV_per_atom   E(this run's symmetric state) - E(this
                         polymorph): how far the polymorph relaxed below the MP
@@ -139,7 +140,9 @@ def main() -> None:
         meta = pd.DataFrame({"key": [j["key"] for j in jobs], "model": [r.parts[0] for r in rel],
                              "structure": ["/".join(r.parts[1:]) for r in rel]})
     else:
-        polymorphs = pd.read_csv(args.polymorphs_csv).head(args.limit)
+        from src.analysis.site_overrides import apply_site_overrides
+
+        polymorphs = apply_site_overrides(pd.read_csv(args.polymorphs_csv).head(args.limit), a_col="mp_a_sites")
         polymorphs["key"] = polymorphs["run_name"] + "/" + polymorphs["state"]
         jobs = [{"key": r.key, "dir": args.root / r.dir, "a_sites": _sites(r.mp_a_sites),
                  "b_sites": _sites(r.mp_b_sites), "x_site": r.mp_x_site if isinstance(r.mp_x_site, str) else None}
